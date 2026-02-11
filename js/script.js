@@ -14,6 +14,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeButtons = document.querySelectorAll('.close-button, #close-instructions');
     const muteButton = document.getElementById('mute-button');
 
+    // New game option elements
+    const mode2PlayerRadio = document.getElementById('mode-2player');
+    const modeAIRadio = document.getElementById('mode-ai');
+    const firstTurnOptionsDiv = document.getElementById('first-turn-options');
+    const turnPlayerRadio = document.getElementById('turn-player');
+    const turnAIRadio = document.getElementById('turn-ai');
+
     const ROWS = 6;
     const COLS = 9;
     let board = [];
@@ -21,6 +28,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let gameActive = true;
     let winSoundPlayed = false;
     let isMuted = true; // Mute by default
+
+    // AI specific state
+    let isAIMode = false;
+    let aiStarts = false; // Player starts by default in AI mode
 
     // Set initial mute button text
     muteButton.textContent = isMuted ? 'Unmute Sound' : 'Mute Sound';
@@ -32,6 +43,10 @@ document.addEventListener('DOMContentLoaded', () => {
     closeButtons.forEach(button => {
         button.addEventListener('click', () => {
             hideInstructions(instructionsModal);
+            // After hiding instructions, check if AI needs to make a move
+            if (isAIMode && currentPlayer === 2 && gameActive) {
+                setTimeout(aiMakeMove, 500); // Small delay for AI to "think"
+            }
         });
     });
 
@@ -39,6 +54,30 @@ document.addEventListener('DOMContentLoaded', () => {
     muteButton.addEventListener('click', () => {
         isMuted = !isMuted;
         muteButton.textContent = isMuted ? 'Unmute Sound' : 'Mute Sound';
+    });
+
+    // Game Mode selection
+    mode2PlayerRadio.addEventListener('change', () => {
+        isAIMode = false;
+        firstTurnOptionsDiv.style.display = 'none';
+        resetGame(); // Reset game to apply new mode
+    });
+
+    modeAIRadio.addEventListener('change', () => {
+        isAIMode = true;
+        firstTurnOptionsDiv.style.display = 'flex'; // Use flex to layout radio buttons
+        resetGame(); // Reset game to apply new mode
+    });
+
+    // First Turn selection in AI mode
+    turnPlayerRadio.addEventListener('change', () => {
+        aiStarts = false;
+        resetGame();
+    });
+
+    turnAIRadio.addEventListener('change', () => {
+        aiStarts = true;
+        resetGame();
     });
 
     // Handle a column click (equivalent to dropping a piece)
@@ -64,6 +103,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     currentPlayer = currentPlayer === 1 ? 2 : 1;
                     updateCurrentPlayerDisplay(currentPlayerSpan, currentPlayer);
+                    // If AI mode and it's AI's turn, make AI move
+                    if (isAIMode && currentPlayer === 2 && gameActive) {
+                        setTimeout(aiMakeMove, 500); // Small delay for AI to "think"
+                    }
                 }
                 return;
             }
@@ -71,19 +114,94 @@ document.addEventListener('DOMContentLoaded', () => {
         displayGameStatus(gameStatusDiv, 'Column is full! Try another column.');
     }
 
-    // Reset game
-    resetButton.addEventListener('click', () => {
+    // AI logic
+    function aiMakeMove() {
+        if (!gameActive) return;
+
+        console.log("AI is thinking...");
+
+        const currentBoard = JSON.parse(JSON.stringify(board)); // Deep copy of the board
+
+        // Helper function to simulate a move and check for a win
+        const simulateMoveAndCheckWin = (tempBoard, player, col) => {
+            let simulatedBoard = JSON.parse(JSON.stringify(tempBoard)); // Deep copy
+            let r = -1;
+            for (let row = ROWS - 1; row >= 0; row--) {
+                if (simulatedBoard[row][col] === 0) {
+                    simulatedBoard[row][col] = player;
+                    r = row;
+                    break;
+                }
+            }
+            if (r === -1) return false; // Column is full
+
+            let winCoords = []; // dummy array, not used in simulation
+            return checkWin(simulatedBoard, ROWS, COLS, r, col, winCoords);
+        };
+
+        // 1. Check for a winning move
+        for (let c = 1; c < COLS - 1; c++) { // Only playable columns
+            if (board[0][c] === 0) { // If column not full
+                if (simulateMoveAndCheckWin(currentBoard, 2, c)) { // AI is Player 2
+                    handleColumnClick(c);
+                    return;
+                }
+            }
+        }
+
+        // 2. Check for a blocking move (prevent player 1 from winning)
+        for (let c = 1; c < COLS - 1; c++) {
+            if (board[0][c] === 0) {
+                if (simulateMoveAndCheckWin(currentBoard, 1, c)) { // Player 1
+                    handleColumnClick(c);
+                    return;
+                }
+            }
+        }
+
+        // 3. Prioritize center columns (simple strategy: prefer middle 3 columns)
+        const centerCols = [4, 3, 5, 2, 6, 1, 7]; // Order of preference
+        for (let c of centerCols) {
+            if (c >= 1 && c < COLS - 1 && board[0][c] === 0) {
+                handleColumnClick(c);
+                return;
+            }
+        }
+
+        // 4. Fallback: make a random valid move (should not be reached if centerCols cover all valid cols)
+        const validCols = [];
+        for (let c = 1; c < COLS - 1; c++) {
+            if (board[0][c] === 0) {
+                validCols.push(c);
+            }
+        }
+
+        if (validCols.length > 0) {
+            const randomCol = validCols[Math.floor(Math.random() * validCols.length)];
+            handleColumnClick(randomCol);
+        } else {
+            console.warn("AI has no valid moves!");
+        }
+    }
+
+    // Reset game function
+    function resetGame() {
         board = initializeBoard(() => board, gameBoardElement, ROWS, COLS, handleColumnClick, () => gameActive);
         clearWinningPieces(gameBoardElement); // Clear highlights before new game
-        currentPlayer = 1;
+        currentPlayer = (isAIMode && aiStarts) ? 2 : 1; // Set starting player based on options
         gameActive = true;
         winSoundPlayed = false;
         updateCurrentPlayerDisplay(currentPlayerSpan, currentPlayer);
         displayGameStatus(gameStatusDiv, '');
-    });
+
+        if (isAIMode && currentPlayer === 2) {
+            setTimeout(aiMakeMove, 500); // AI makes first move if selected
+        }
+    }
+
+    // Reset game button functionality
+    resetButton.addEventListener('click', resetGame);
 
     // Initial board setup
-    board = initializeBoard(() => board, gameBoardElement, ROWS, COLS, handleColumnClick, () => gameActive);
-    console.log("script.js: initializeBoard called, returned board:", board);
-    updateCurrentPlayerDisplay(currentPlayerSpan, currentPlayer);
+    resetGame();
 });

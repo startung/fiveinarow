@@ -200,3 +200,67 @@ button:hover {
 #close-instructions:hover {
     background-color: var(--cyan);
 }
+
+/* Game Options Styles */
+#game-options {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-bottom: 20px;
+    padding: 15px;
+    border: 1px solid var(--comment);
+    border-radius: 8px;
+    background-color: var(--current-line);
+}
+
+.option-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--foreground);
+    font-size: 1.1em;
+}
+
+.option-group label {
+    cursor: pointer;
+}
+
+.option-group input[type="radio"] {
+    appearance: none;
+    background-color: var(--background);
+    margin: 0;
+    font: inherit;
+    color: var(--purple);
+    width: 1.15em;
+    height: 1.15em;
+    border: 0.15em solid var(--purple);
+    border-radius: 50%;
+    transform: translateY(-0.075em);
+    display: grid;
+    place-content: center;
+    cursor: pointer;
+}
+
+.option-group input[type="radio"]::before {
+    content: "";
+    width: 0.65em;
+    height: 0.65em;
+    border-radius: 50%;
+    transform: scale(0);
+    transition: transform 120ms ease-in-out;
+    box-shadow: inset 1em 1em var(--purple);
+    background-color: CanvasText; /* For older browsers */
+}
+
+.option-group input[type="radio"]:checked::before {
+    transform: scale(1);
+}
+
+.option-group input[type="radio"]:focus-visible {
+    outline: 0.15em solid var(--cyan);
+    outline-offset: 0.15em;
+}
+
+.option-group input[type="radio"]:hover {
+    border-color: var(--pink);
+}

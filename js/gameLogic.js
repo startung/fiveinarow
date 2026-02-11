@@ -10,33 +10,37 @@ export function checkWin(board, ROWS, COLS, row, col, winningPiecesArray) {
     ];
 
     for (let [dr, dc] of directions) {
-        let count = 1;
-        let currentLine = [{row, col}];
+        let linePieces = [];
+        let r_start = row;
+        let c_start = col;
 
+        // Find the start of the contiguous line in the negative direction
         for (let i = 1; i < 5; i++) {
-            const r = row + dr * i;
-            const c = col + dc * i;
-            if (r >= 0 && r < ROWS && c >= 0 && c < COLS && board[r][c] === player) {
-                count++;
-                currentLine.push({row: r, col: c});
+            const r_neg = row - dr * i;
+            const c_neg = col - dc * i;
+            if (r_neg >= 0 && r_neg < ROWS && c_neg >= 0 && c_neg < COLS && board[r_neg][c_neg] === player) {
+                r_start = r_neg;
+                c_start = c_neg;
             } else {
                 break;
             }
         }
 
-        for (let i = 1; i < 5; i++) {
-            const r = row - dr * i;
-            const c = col - dc * i;
+        // Collect all pieces in the contiguous line from start to end
+        for (let i = 0; i < 5; i++) {
+            const r = r_start + dr * i;
+            const c = c_start + dc * i;
             if (r >= 0 && r < ROWS && c >= 0 && c < COLS && board[r][c] === player) {
-                count++;
-                currentLine.push({row: r, col: c});
+                linePieces.push({r, c});
             } else {
+                linePieces = []; // Break contiguity
                 break;
             }
         }
 
-        if (count >= 5) {
-            winningPiecesArray.push(...currentLine);
+        if (linePieces.length >= 5) {
+            // Found a winning line, copy up to 5 coordinates to winningPiecesArray
+            winningPiecesArray.push(...linePieces.slice(0, 5));
             return true;
         }
     }
