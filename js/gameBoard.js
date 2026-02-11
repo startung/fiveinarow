@@ -14,7 +14,12 @@ export function initializeBoard(getBoardState, gameBoardElement, ROWS, COLS, han
             cell.dataset.row = r;
             cell.dataset.col = c;
 
-            if (c === 0 || c === COLS - 1) {
+            if (c === 0) { // Left column starts with Player 2 at the bottom
+                board[r][c] = (r % 2 !== (ROWS - 1) % 2) ? 1 : 2;
+                const piece = document.createElement('div');
+                piece.classList.add('piece', `player${board[r][c]}`);
+                cell.appendChild(piece);
+            } else if (c === COLS - 1) { // Right column starts with Player 1 at the bottom
                 board[r][c] = (r % 2 === (ROWS - 1) % 2) ? 1 : 2;
                 const piece = document.createElement('div');
                 piece.classList.add('piece', `player${board[r][c]}`);
