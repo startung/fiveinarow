@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const instructionsModal = document.getElementById('instructions-modal');
     const closeButtons = document.querySelectorAll('.close-button, #close-instructions');
     const muteButton = document.getElementById('mute-button');
+    const showRulesButton = document.getElementById('show-rules-button'); // Get new button reference
 
     // New game option elements
     const mode2PlayerRadio = document.getElementById('mode-2player');
@@ -20,6 +21,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const firstTurnOptionsDiv = document.getElementById('first-turn-options');
     const turnPlayerRadio = document.getElementById('turn-player');
     const turnAIRadio = document.getElementById('turn-ai');
+
+    // Win Modal elements - ADDED
+    const winModal = document.getElementById('win-modal');
+    const winMessageSpan = document.getElementById('win-message');
+    const playAgainButton = document.getElementById('play-again-button');
 
     const ROWS = 6;
     const COLS = 9;
@@ -36,10 +42,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Set initial mute button text
     muteButton.textContent = isMuted ? 'Unmute Sound' : 'Mute Sound';
 
-    // Show instructions on load
-    showInstructions(instructionsModal);
+    // REMOVED: showInstructions(instructionsModal); from here - it's now triggered by button click
 
-    // Add event listeners to close buttons
+    // Add event listeners to close buttons for instructions modal
     closeButtons.forEach(button => {
         button.addEventListener('click', () => {
             hideInstructions(instructionsModal);
@@ -54,6 +59,23 @@ document.addEventListener('DOMContentLoaded', () => {
     muteButton.addEventListener('click', () => {
         isMuted = !isMuted;
         muteButton.textContent = isMuted ? 'Unmute Sound' : 'Mute Sound';
+    });
+
+    // Show Rules button functionality - ADDED
+    showRulesButton.addEventListener('click', () => {
+        showInstructions(instructionsModal);
+    });
+
+    // Function to display winning message pop-up - ADDED
+    function showWinMessage(message) {
+        winMessageSpan.textContent = message;
+        winModal.style.display = 'flex';
+    }
+
+    // Play Again button functionality - ADDED
+    playAgainButton.addEventListener('click', () => {
+        winModal.style.display = 'none'; // Hide win modal
+        resetGame();
     });
 
     // Game Mode selection
@@ -90,15 +112,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderPiece(gameBoardElement, r, col, currentPlayer, () => gameActive, isMuted);
                 let winCoords = [];
                 if (checkWin(board, ROWS, COLS, r, col, winCoords)) {
-                    displayGameStatus(gameStatusDiv, `Player ${currentPlayer} wins!`);
+                    showWinMessage(`Player ${currentPlayer} wins!`); // MODIFIED
                     gameActive = false;
+                    console.log("script.js: handleColumnClick - winCoords before highlighting:", winCoords);
                     highlightWinningPieces(gameBoardElement, winCoords);
                     if (!winSoundPlayed && !isMuted) { // Only play if not muted
                         playWinSound();
                         winSoundPlayed = true;
                     }
                 } else if (checkTie(board, ROWS, COLS)) {
-                    displayGameStatus(gameStatusDiv, 'It\'s a tie!');
+                    showWinMessage("It's a tie!"); // MODIFIED
                     gameActive = false;
                 } else {
                     currentPlayer = currentPlayer === 1 ? 2 : 1;
@@ -192,7 +215,7 @@ document.addEventListener('DOMContentLoaded', () => {
         gameActive = true;
         winSoundPlayed = false;
         updateCurrentPlayerDisplay(currentPlayerSpan, currentPlayer);
-        displayGameStatus(gameStatusDiv, '');
+        displayGameStatus(gameStatusDiv, ''); // Clear game status div - MODIFIED (win message is now pop-up)
 
         if (isAIMode && currentPlayer === 2) {
             setTimeout(aiMakeMove, 500); // AI makes first move if selected

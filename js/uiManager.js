@@ -10,10 +10,19 @@ export function displayGameStatus(gameStatusDiv, message) {
 }
 
 export function highlightWinningPieces(gameBoardElement, winningPieces) {
-    winningPieces.forEach(({row, col}) => {
-        const cell = gameBoardElement.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+    console.log("uiManager.js: highlightWinningPieces called with:", winningPieces);
+    winningPieces.forEach(({r, c}) => {
+        const cell = gameBoardElement.querySelector(`[data-row="${r}"][data-col="${c}"]`);
         if (cell) {
-            cell.classList.add('winning-piece');
+            const piece = cell.querySelector('.piece'); // Get the piece element inside the cell
+            if (piece) {
+                piece.classList.add('winning-piece');
+                console.log("uiManager.js: Added 'winning-piece' to piece:", piece, "classList:", piece.classList);
+            } else {
+                console.warn("uiManager.js: Could not find piece inside cell for winning piece at r:", r, "c:", c);
+            }
+        } else {
+            console.warn("uiManager.js: Could not find cell for winning piece at r:", r, "c:", c);
         }
     });
 }
