@@ -15,7 +15,7 @@ export function initializeBoard(getBoardState, gameBoardElement, ROWS, COLS, han
             cell.dataset.col = c;
 
             if (c === 0 || c === COLS - 1) {
-                board[r][c] = (r % 2 === 0) ? 1 : 2;
+                board[r][c] = (r % 2 === (ROWS - 1) % 2) ? 1 : 2;
                 const piece = document.createElement('div');
                 piece.classList.add('piece', `player${board[r][c]}`);
                 cell.appendChild(piece);
